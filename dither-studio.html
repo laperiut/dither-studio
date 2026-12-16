@@ -4,70 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laser Dither Studio</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=native3">
 </head>
 <body>
 
 <header>
   <h1>Laser Dither Studio</h1>
-  <span class="tag">100% local &mdash; your images never leave this computer</span>
+  <span class="tag">Local dithering and export</span>
 </header>
 
 <main>
   <!-- ================= SIDEBAR ================= -->
   <div id="sidebar">
 
-    <div class="sec">
-      <h2>Image</h2>
+    <div class="sec layers">
+      <h2>Layers</h2>
       <div class="btnrow">
-        <button id="btnOpen" class="primary">Open image&hellip;</button>
-        <button id="btnSample">Load test image</button>
+        <button id="btnOpen" class="primary">Add images…</button>
+        <button id="prepareOpen" aria-haspopup="dialog">Prepare image before import</button></div><div class="btnrow"><button id="btnAddText">Add text</button>
+        <button id="btnSample">Test image</button>
       </div>
-      <input type="file" id="fileInput" accept="image/*" hidden>
-      <div class="hint">Or drag &amp; drop / paste an image anywhere.</div>
-    </div>
-
-    <div class="sec">
-      <h2>Material</h2>
-      <select id="material">
-        <option value="wood">Wood</option>
-        <option value="slate">Black slate</option>
-        <option value="acrylic">Acrylic (black)</option>
-        <option value="leather">Leather</option>
-        <option value="cork">Cork</option>
-        <option value="glass">Glass</option>
-        <option value="alu">Anodized aluminium</option>
-        <option value="tile">White tile (Norton method)</option>
-      </select>
-      <label class="check"><input type="checkbox" id="previewMat" checked> Preview on material</label>
-      <label class="check"><input type="checkbox" id="invert"> Invert image <span class="hint" style="margin:0">(auto-set per material)</span></label>
-    </div>
-
-    <div class="sec">
-      <h2>Board / workpiece</h2>
-      <label class="check"><input type="checkbox" id="boardOn"> Show board</label>
-      <div id="boardCtl" style="display:none">
-        <div class="row"><label>Width (mm)</label><input type="number" id="boardW" min="10" max="3000" step="1" value="300"><span class="grow"></span></div>
-        <div class="row"><label>Height (mm)</label><input type="number" id="boardH" min="10" max="3000" step="1" value="200"><span class="grow"></span></div>
-        <div class="row"><label>Image X (mm)</label><input type="number" id="posX" step="0.5" value="0"><span class="grow"></span></div>
-        <div class="row"><label>Image Y (mm)</label><input type="number" id="posY" step="0.5" value="0"><span class="grow"></span></div>
-        <div class="btnrow">
-          <button id="btnCenter">Center on board</button>
-          <button id="btnBoardPreview">Preview placement</button>
-        </div>
-        <div class="hint">Drag the image to position it on the board. Visual guide only &mdash; the exported PNG is not affected.</div>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <div id="layerList" aria-label="Layers, top to bottom"></div>
+      <div class="btnrow">
+        <button id="layerUp">Move up</button>
+        <button id="layerDown">Move down</button>
+        <button id="deleteLayer" class="warn">Delete</button>
       </div>
     </div>
 
+    <div id="imageEditor" hidden>
+
     <div class="sec">
-      <h2>Size &amp; DPI</h2>
-      <div class="row"><label>Width (mm)</label><input type="number" id="wmm" min="1" max="2000" step="0.5" value="100"><span class="grow"></span></div>
-      <div class="row"><label>Height (mm)</label><input type="number" id="hmm" min="1" max="2000" step="0.5" value="100"><span class="grow"></span></div>
+      <h2>Image transform</h2>
+      <div class="row"><label for="wmm">Width (mm)</label><input type="number" id="wmm" min="1" max="2000" step="0.1" value="100">
+      <label for="hmm">Height (mm)</label><input type="number" id="hmm" min="1" max="2000" step="0.1" value="100"></div>
       <label class="check"><input type="checkbox" id="lockAspect" checked> Lock aspect ratio</label>
-      <div class="row">
-        <label>DPI</label>
-        <input type="number" id="dpi" min="10" max="1200" step="1" value="254" style="width:90px">
-        <span class="grow hint" id="pxInfo"></span>
+      <div class="row"><label for="posX" title="Layer centre in millimetres">X (mm)</label><input type="number" id="posX" step="0.1" value="0">
+      <label for="posY">Y (mm)</label><input type="number" id="posY" step="0.1" value="0"></div>
+      <div class="row"><label for="imgRot">Rotation (°)</label><input type="number" id="imgRot" min="-180" max="180" step="1" value="0"></div>
+      <div class="btnrow">
+        <button id="flipX" aria-pressed="false">Flip horizontal</button>
+        <button id="flipY" aria-pressed="false">Flip vertical</button>
+        <button id="btnCenter" hidden>Centre on board</button>
       </div>
     </div>
 
@@ -78,47 +57,10 @@
         <button id="btnCropReset" class="warn">Reset crop</button>
       </div>
       <label class="check"><input type="checkbox" id="cropCircle"> Circle crop</label>
-      <div class="btnrow" id="cropActions" style="display:none">
+      <div class="btnrow" id="cropActions" hidden>
         <button id="btnCropApply" class="primary">Apply crop</button>
         <button id="btnCropCancel">Cancel</button>
       </div>
-    </div>
-
-    <div class="sec">
-      <h2>Text</h2>
-      <div class="btnrow">
-        <button id="btnAddText" class="primary">Add text</button>
-        <button id="btnLocalFonts" title="List every font installed on this computer (asks for permission once)">Load my fonts</button>
-      </div>
-      <div id="textList"></div>
-      <div id="textEd" style="display:none">
-        <textarea id="txText" rows="2" placeholder="Your text"></textarea>
-        <select id="txFont"></select>
-        <div class="row">
-          <label>Size (mm)</label>
-          <input type="number" id="txSize" min="1" max="500" step="0.5" value="10">
-          <button id="txBold" class="tstyle" title="Bold"><b>B</b></button>
-          <button id="txItalic" class="tstyle" title="Italic"><i>I</i></button>
-        </div>
-        <div class="row">
-          <label>Style</label>
-          <select id="txMode" style="flex:1; width:auto">
-            <option value="burn">Engraved (laser fires)</option>
-            <option value="blank">Blank / knockout (no laser)</option>
-          </select>
-        </div>
-        <div class="row">
-          <label>X / Y (mm)</label>
-          <input type="number" id="txX" step="0.5">
-          <input type="number" id="txY" step="0.5">
-        </div>
-        <div class="row"><label>Rotation (&deg;)</label><input type="number" id="txRot" min="-180" max="180" step="1" value="0"><span class="grow"></span></div>
-        <div class="row" title="Keep-out band around the text: the image is not engraved within this distance of the letters, so the text sits in clean material (like an offset mask in LightBurn)">
-          <label>Offset (mm)</label><input type="number" id="txOffset" min="0" max="50" step="0.5" value="3"><span class="grow hint" style="margin:0">clear space around text</span>
-        </div>
-        <div class="btnrow"><button id="btnDelText" class="warn">Delete this text</button></div>
-      </div>
-      <div class="hint">Drag text on the preview to position it. Text is stamped solid after dithering so it stays crisp in the exported PNG.</div>
     </div>
 
     <div class="sec">
@@ -151,20 +93,85 @@
         <option value="sketch">Sketch (pencil + Jarvis)</option>
         <option value="threshold">Threshold 50% (no dither)</option>
       </select>
-      <div class="hint">
-        imag-r's names (Norton, Kasia, Baning&hellip;) are proprietary presets built on these
-        open algorithms. <b>Jarvis / Stucki</b> give the smooth photographic look;
-        <b>Norton</b> = white tile material + invert.
+      <label class="check"><input type="checkbox" id="invert"> Invert image</label>
+    </div>
+    </div>
+
+    <div id="textEditor" class="sec" hidden>
+      <h2>Text</h2>
+      <textarea id="txText" rows="2" placeholder="Your text" aria-label="Layer text"></textarea>
+      <div class="row"><label for="txFont">Font</label><input type="text" id="txFont" list="fontNames" autocomplete="off" placeholder="Enter a font name"><datalist id="fontNames"></datalist></div>
+      <button id="btnLocalFonts" type="button">Load installed fonts</button>
+      <p class="hint" id="fontStatus" role="status"></p>
+      <div class="row">
+        <label for="txSize">Size (mm)</label><input type="number" id="txSize" min="1" max="500" step="0.5" value="10">
+        <button id="txBold" class="tstyle" aria-label="Bold" aria-pressed="false"><b>B</b></button>
+        <button id="txItalic" class="tstyle" aria-label="Italic" aria-pressed="false"><i>I</i></button>
+      </div>
+      <div class="row">
+        <label for="txMode">Style</label>
+        <select id="txMode"><option value="burn">Engraved</option><option value="blank">Knockout</option></select>
+      </div>
+      <div class="row"><label for="txX" title="Layer centre in millimetres">X (mm)</label><input type="number" id="txX" step="0.1" value="0">
+      <label for="txY">Y (mm)</label><input type="number" id="txY" step="0.1" value="0"></div>
+      <div class="row"><label for="txRot">Rotation (°)</label><input type="number" id="txRot" min="-180" max="180" step="1" value="0"></div>
+      <div class="row">
+        <label for="txOffset">Offset radius</label><input type="number" id="txOffset" min="0" max="1000" step="1" value="30">
+        <span class="hint">engraving pixels</span>
+      </div>
+      <p class="hint">The radius clears artwork around the letters on layers below this text.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Material</h2>
+      <select id="material">
+        <option value="mdf">MDF</option>
+        <option value="birch">Birchwood</option>
+        <option value="rimu">Rimu</option>
+        <option value="slate">Black slate</option>
+        <option value="acrylic">Acrylic (black)</option>
+        <option value="leather">Leather</option>
+        <option value="cork">Cork</option>
+        <option value="glass">Glass</option>
+        <option value="alu">Anodized aluminium</option>
+        <option value="tile">White tile (Norton method)</option>
+      </select>
+      <label class="check"><input type="checkbox" id="previewMat" checked> Preview on material</label>
+      <label class="check"><input type="checkbox" id="materialLandscape"> Landscape background</label>
+    </div>
+
+    <div class="sec">
+      <h2>Board / workpiece</h2>
+      <label class="check"><input type="checkbox" id="boardOn"> Show board</label>
+      <div id="boardCtl" hidden>
+        <label class="check" title="Round workpiece &mdash; coaster, disc, round plaque. The board becomes a circle of the diameter below."><input type="checkbox" id="boardRound"> Round board (circle)</label>
+        <div class="row"><label id="boardWLabel">Width (mm)</label><input type="number" id="boardW" min="10" max="3000" step="1" value="300"><span class="grow"></span></div>
+        <div class="row" id="boardHRow"><label>Height (mm)</label><input type="number" id="boardH" min="10" max="3000" step="1" value="200"><span class="grow"></span></div>
+        <div class="btnrow"><button id="btnBoardPreview" aria-pressed="false">Preview placement</button></div>
       </div>
     </div>
 
     <div class="sec">
+      <h2>Grid &amp; guides</h2>
+      <label class="check"><input type="checkbox" id="gridOn"> Show grid</label>
+      <label class="check"><input type="checkbox" id="gridSnap"> Snap to grid and guides</label>
+      <div class="row"><label for="gridStep">Spacing (mm)</label><input type="number" id="gridStep" min="1" max="500" step="1" value="10"></div>
+      <div class="btnrow"><button id="guideV">Vertical guide</button><button id="guideH">Horizontal guide</button><button id="clearGuides">Clear guides</button></div>
+      <p class="hint">Drag the cyan square to move the grid. Drag a gold guide off the workpiece to remove it.</p>
+    </div>
+
+    <div class="sec">
       <h2>Export</h2>
+      <div class="row"><label for="dpi">Engraving DPI</label><input type="number" id="dpi" min="10" max="1200" step="1" value="254"><span id="pxInfo" class="hint"></span></div>
+      <div class="row"><label for="mockupDpi">Mockup DPI</label><input type="number" id="mockupDpi" min="10" max="1200" step="1" value="300"></div>
+      <label class="check"><input type="checkbox" id="exportAlpha"> Transparent PNG background</label>
       <div class="btnrow">
-        <button id="btnExport" class="primary">Download PNG</button>
-        <button id="btnMockup">Download mockup (JPG)</button>
+        <button id="btnExport" class="primary" disabled>Download PNG</button>
+        <button id="btnMockup" disabled>Download mockup JPG</button>
       </div>
-      <div class="hint">PNG is saved with your DPI embedded — in LightBurn/xTool import it and set image mode to <b>Pass-through</b>. The mockup JPG is the smooth &ldquo;how it will look&rdquo; picture (with board, if shown) for sending to customers.</div>
+      <button id="cancelExport" hidden>Cancel export</button>
+      <p class="hint" id="exportStatus" role="status"></p>
+      <p class="hint">Use Pass-through in LightBurn or xTool. Keep the PNG background white for laser work.</p>
     </div>
   </div>
 
@@ -182,30 +189,54 @@
         <option id="zoomCustom" hidden value=""></option>
       </select>
       <span class="hint">scroll = zoom &bull; middle-drag = pan</span>
-      <button id="btnEngrave" title="Simulate the finished engraving — dots blend together like the real laser burn">Engraved preview</button>
+      <button id="btnEngrave" aria-pressed="false" title="Simulate the finished engraving — dots blend together like the real laser burn">Engraved preview</button>
+      <button id="previewDots" aria-pressed="false" hidden>Show dots</button>
+      <button id="cancelPreview" hidden>Cancel preview</button>
+      <button id="retryPreview" hidden>Retry preview</button>
+      <span id="previewStatus" role="status"></span>
       <span class="spacer"></span>
       <span id="info"></span>
     </div>
-    <div id="warn"></div>
     <div id="stage">
-      <div id="dropMsg"><b>Drop an image here</b><br>or use “Open image…” / paste from clipboard</div>
-      <div id="boardWrap" style="display:none">
-        <canvas id="boardBg"></canvas>
-        <canvas id="previewCanvas"></canvas>
+      <div id="dropMsg"><b>Drop images here</b><br>or use “Add images…” / paste from the clipboard</div>
+      <div id="stageContent">
+        <div id="boardWrap" hidden>
+          <canvas id="previewCanvas" aria-label="Engraving preview"></canvas>
+          <canvas id="editCanvas" aria-label="Layer handles and guides"></canvas>
+        </div>
       </div>
-      <canvas id="cropCanvas" style="display:none"></canvas>
-      <span id="busy">processing&hellip;</span>
+      <canvas id="cropCanvas" hidden aria-label="Crop preview"></canvas>
     </div>
-    <div id="minimap">
+    <div id="minimap" hidden>
       <canvas id="minimapCanvas"></canvas>
       <div id="minimapBox"></div>
     </div>
   </div>
-</main>
+</main><dialog id="workPanel" aria-labelledby="workTitle">
+  <div class="workHead"><h2 id="workTitle">Prepare image before import</h2><button id="workCancel">Cancel</button></div>
+  <div id="sourceArea"><label>Source image<input id="workSource" type="file" accept="image/*"></label><button>Focus here to paste a source image</button> <span id="workFilename"></span></div>
+  <div id="workSteps" hidden>
+    <h3>Prepare for material</h3><div id="workPresets"></div>
+    <label>Background<select id="workGround"><option value="0">Keep original</option><option value="1">Remove background</option><option value="2">Keep some ground around the subject</option></select></label>
+    <h3>Edit in ChatGPT Work</h3><p>Save the source PNG, attach it in Work, and paste your instructions. Save the edited image as a PNG.</p>
+    <label>Editable instructions<textarea rows="4" id="workPrompt"></textarea></label>
+    <div class="btnrow"><button id="workCopy">Copy instructions</button><button id="workSave">Save source PNG</button></div>
+    <label>Returned PNG<input id="workImport" type="file" accept="image/png"></label><button id="workPaste">Focus here to paste the returned PNG</button>
+    <div id="workComparison" hidden><label>Returned PNG polarity<select id="workPol"><option value="">Choose polarity</option><option value="appearance">Appearance artwork</option><option value="engraving">Engraving-ready (black = engrave)</option></select></label>
+    <div class="workCompare"><figure><figcaption>Original</figcaption><img id="workOriginal" alt="Original artwork"></figure><figure><figcaption>Prepared appearance</figcaption><img id="workResult" alt="Prepared artwork"></figure></div>
+    <p>For a black cup, black in the engraving export removes coating. Use LightBurn Pass-Through with Negative Image off.</p></div>
+    <button id="workApply" class="primary" disabled>Import result as new layer</button>
+  </div><p id="workStatus" role="status"></p>
+</dialog>
 
 <script src="js/backgrounds.js"></script>
 <script src="js/materials.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/app.js"></script>
-</body>
+<script src="js/engine.js?v=native3"></script>
+<script src="js/scene.js?v=native3"></script>
+<script src="js/export.js?v=native3"></script>
+<script src="js/native.js?v=native3"></script>
+<script src="js/app.js?v=native3"></script>
+<script src="js/workedit.js?v=preimport1"></script></body>
 </html>
+
+

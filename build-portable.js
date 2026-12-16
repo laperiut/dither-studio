@@ -8,10 +8,10 @@ const ROOT = __dirname;
 
 let html = fs.readFileSync(path.join(ROOT, 'dither-studio.html'), 'utf8');
 
-html = html.replace('<link rel="stylesheet" href="css/style.css">',
+html = html.replace(/<link rel="stylesheet" href="css\/style\.css(?:\?[^"]*)?">/,
   () => '<style>\n' + fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8') + '</style>');
 
-html = html.replace(/<script src="js\/(\w+)\.js"><\/script>/g,
+html = html.replace(/<script src="js\/(\w+)\.js(?:\?[^"]*)?"><\/script>/g,
   (m, name) => '<script>\n' + fs.readFileSync(path.join(ROOT, 'js', name + '.js'), 'utf8') + '</script>');
 
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });

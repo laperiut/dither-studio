@@ -24,11 +24,11 @@ const DOT8 = [ // clustered-dot halftone
   [42,56,62,52,23, 7, 5,17],[32,40,54,38,31,21,19,29]];
 
 /* serpentine error diffusion; mask==0 pixels are treated as fixed white */
-function errorDiffuse(gray, W, H, mask, kernel){
+function errorDiffuse(gray, W, H, mask, kernel, rows = H, rowOffset = 0){
   const {d, k} = kernel;
-  const burn = new Uint8Array(W*H);
-  for (let y=0; y<H; y++){
-    const rtl = (y & 1) === 1;
+  const burn = new Uint8Array(W*rows);
+  for (let y=0; y<rows; y++){
+    const rtl = ((y+rowOffset) & 1) === 1;
     for (let i=0; i<W; i++){
       const x = rtl ? W-1-i : i;
       const idx = y*W + x;
@@ -50,10 +50,10 @@ function errorDiffuse(gray, W, H, mask, kernel){
   return burn;
 }
 
-function orderedDither(gray, W, H, mask, matrix){
+function orderedDither(gray, W, H, mask, matrix, rowOffset = 0){
   const burn = new Uint8Array(W*H);
   for (let y=0; y<H; y++){
-    const mrow = matrix[y & 7];
+    const mrow = matrix[(y+rowOffset) & 7];
     for (let x=0; x<W; x++){
       const idx=y*W+x;
       if (!mask[idx]) continue;
@@ -116,3 +116,73 @@ function gaussianBlur(arr, W, H, sigma){
   return a;
 }
 
+
+function prepareDither(img, settings, pixelScale, fullHeight = img.height){
+  const {width: W, height: H} = img;
+  const p = img.data;
+
+  const N = W*H;
+  let gray = new Float32Array(N);
+  const mask = new Uint8Array(N);
+  for (let i=0, j=0; i<N; i++, j+=4){
+    mask[i] = p[j+3] >= 128 ? 1 : 0;
+    gray[i] = 0.2126*p[j] + 0.7152*p[j+1] + 0.0722*p[j+2];
+  }
+
+  // brightness / contrast / gamma via LUT
+  const c = settings.contrast;
+  const f = (259*(c+255))/(255*(259-c));
+  const invG = 1/settings.gamma;
+  const lut = new Float32Array(256);
+  for (let v=0; v<256; v++){
+    let o = f*(v-128)+128 + settings.brightness;
+    o = Math.min(255, Math.max(0, o));
+    o = 255*Math.pow(o/255, invG);
+    lut[v] = o;
+  }
+  for (let i=0;i<N;i++) gray[i] = lut[Math.min(255, Math.max(0, Math.round(gray[i])))];
+
+  // unsharp mask
+  if (settings.usRadius > 0 && settings.usAmount > 0){
+    const sigma = settings.usRadius*pixelScale/2;
+    const blur = gaussianBlur(gray, W, H, sigma);
+    const amt = settings.usAmount/100;
+    for (let i=0;i<N;i++){
+      const v = gray[i] + (gray[i]-blur[i])*amt;
+      gray[i] = Math.min(255, Math.max(0, v));
+    }
+  }
+
+  // sketch pre-process (colour-dodge pencil effect)
+  if (settings.algo === 'sketch'){
+    const inv = new Float32Array(N);
+    for (let i=0;i<N;i++) inv[i] = 255-gray[i];
+    const bl = gaussianBlur(inv, W, H, Math.max(2, Math.min(W,fullHeight)*0.008));
+    for (let i=0;i<N;i++){
+      const den = 255-bl[i];
+      const dodge = den <= 0 ? 255 : Math.min(255, gray[i]*255/den);
+      gray[i] = dodge*0.88 + gray[i]*0.12;
+    }
+  }
+
+  // invert
+  if (settings.invert)
+    for (let i=0;i<N;i++) gray[i] = 255-gray[i];
+
+  return {gray,mask};
+}
+
+function ditherRows(gray, W, H, mask, algo, rows = H, rowOffset = 0){
+  if (algo === 'bayer' || algo === 'halftone'){
+    return orderedDither(gray,W,rows,mask,algo === 'bayer' ? BAYER8 : DOT8,rowOffset);
+  }
+  if (algo === 'threshold') return thresholdDither(gray.subarray(0,W*rows),W,rows,mask);
+  const kernel = KERNELS[algo === 'sketch' ? 'jarvis' : algo];
+  return errorDiffuse(gray,W,H,mask,kernel,rows,rowOffset);
+}
+
+function ditherPixels(img,settings,pixelScale){
+  const {width: W,height: H} = img;
+  const {gray,mask} = prepareDither(img,settings,pixelScale);
+  return {burn: ditherRows(gray,W,H,mask,settings.algo),mask,W,H};
+}
